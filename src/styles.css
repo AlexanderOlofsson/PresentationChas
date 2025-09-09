@@ -1,0 +1,444 @@
+/* ============ Theme vars ============ */
+:root {
+  --bg: #0b0b0c;
+  --panel: #121214;
+  --text: #eaeaea;
+  --muted: #b0b0b0;
+  --accent: #ffffff;            /* vit accent */
+  --accent-soft: #d6d6d6;
+  --line: #2a2a2f;
+  --ring: rgba(255,255,255,.08);
+  --shadow: 0 10px 30px rgba(0,0,0,.4);
+  --radius: 14px;
+  --ease: cubic-bezier(.22,.56,.14,1); /* snappy men mjuk */
+
+  /* Timeline-höjd (centrerad i viewport) */
+  --timeline-h: clamp(440px, 70vh, 820px);
+  --timeline-pad: 14px; /* luft över/under linjen – använd samma i JS-mappningen */
+}
+
+/* ============ Base ============ */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+  color: var(--text);
+  background: var(--bg);
+  overflow-x: hidden;
+}
+
+a { color: var(--text); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color .25s var(--ease); }
+a:hover { border-color: var(--accent-soft); }
+img { max-width: 100%; display: block; }
+
+.page { position: relative; }
+
+/* ============ Animated background grid ============ */
+.bg-grid {
+  position: fixed; inset: 0; z-index: -2;
+  background:
+    linear-gradient( to right, rgba(255,255,255,.04) 1px, transparent 1px ) 0 0 / 32px 32px,
+    linear-gradient( to bottom, rgba(255,255,255,.04) 1px, transparent 1px ) 0 0 / 32px 32px;
+  animation: gridMove 30s linear infinite;
+  opacity: .8;
+}
+@keyframes gridMove {
+  0%   { background-position: 0 0, 0 0; }
+  100% { background-position: 512px 512px, 512px 512px; }
+}
+
+/* ============ Grain overlay (valfri) ============ */
+.grain {
+  pointer-events: none;
+  position: fixed; inset: 0; z-index: -1;
+  background-image: url('/noise.png'); /* lägg en liten noise-bild i public om du vill */
+  opacity: .06;
+  mix-blend-mode: soft-light;
+  animation: grainShift 1.8s steps(2) infinite;
+}
+@keyframes grainShift {
+  0% { transform: translate3d(0,0,0) }
+  100% { transform: translate3d(-3%,2%,0) }
+}
+
+/* ============ Topbar ============ */
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 22px; backdrop-filter: blur(10px);
+  background: linear-gradient(to bottom, rgba(12,12,12,.8), rgba(12,12,12,.2));
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.brand { font-weight: 700; letter-spacing: .5px; }
+.topnav { display: none; gap: 18px; }
+.topnav-link { font-size: .95rem; opacity: .85; }
+.topnav-link:hover { opacity: 1; }
+@media (min-width: 900px) {
+  .topnav { display: flex; }
+}
+
+/* ============ Layout ============ */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  width: min(1200px, 92vw);
+  margin: 24px auto 60px;
+}
+.left { display: none; }
+.right { min-width: 0; }
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 300px 1fr;
+    gap: 36px;
+    margin-top: 36px;
+  }
+  .left { display: block; }
+}
+
+/* ============ Sticky timeline (centrerad & kompakt) ============ */
+.timeline {
+  position: sticky;
+  top: calc((100dvh - var(--timeline-h)) / 2); /* centrera i viewport */
+  height: var(--timeline-h);                   /* fast höjd */
+  padding: 12px 0;
+}
+
+.line {
+  position: absolute;
+  left: 22px;
+  top: var(--timeline-pad);
+  bottom: var(--timeline-pad);
+  width: 4px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  border-radius: 999px;
+}
+
+.line-progress {
+  position: absolute; left: 0; top: 0; width: 100%;
+  background: linear-gradient(to bottom, white, rgba(255,255,255,.4));
+  border-radius: 999px;
+  box-shadow: 0 0 14px rgba(255,255,255,.4);
+  transition: height .6s var(--ease);
+}
+
+/* Dots positioneras absolut efter JS-beräknad top (px) */
+.dots {
+  list-style: none;
+  margin: 0;
+  padding: 0;      /* ingen extra vertikal offset – mappning blir exakt */
+  height: 100%;
+  position: relative; /* referens för absoluta .dot */
+}
+.dot {
+  position: absolute;  /* top sätts inline av React (li-top = dot-centrum) */
+  left: 0;
+  padding-left: 52px;
+  cursor: pointer;
+  transition: transform .25s var(--ease);
+  will-change: transform;
+}
+.dot:hover { transform: translateX(2px); }
+
+/* Centrera dotens “core” & ring mot li.top */
+.dot .dot-core {
+  position: absolute; left: 16px; top: -7px; /* -7 så cirkelns mitt hamnar på li.top */
+  width: 14px; height: 14px; border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 4px var(--ring), 0 0 18px rgba(255,255,255,.25);
+}
+.dot .dot-ring {
+  position: absolute; left: 12px; top: -11px; /* ringens mitt på li.top */
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.18);
+  animation: ringPulse 2.8s var(--ease) infinite;
+}
+@keyframes ringPulse {
+  0%   { transform: scale(1); opacity: .7; }
+  70%  { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.dot-label { font-size: .95rem; opacity: .8; }
+.dot.active .dot-label { opacity: 1; font-weight: 600; }
+
+/* Mobil: dölj sidotidslinjen, behåll toppbarens lilla markering om du vill */
+@media (max-width: 1099px) {
+  .timeline { display: none; }
+  .topbar::after {
+    content: '';
+    position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+    background: linear-gradient(to right, white 30%, transparent 30%);
+    background-size: 24px 2px;
+    opacity: .25;
+  }
+}
+
+/* ============ Sections ============ */
+.section,
+.hero {
+  background: radial-gradient(1400px 600px at 10% -20%, rgba(255,255,255,.04), transparent),
+              linear-gradient(to bottom, rgba(255,255,255,.02), rgba(255,255,255,.00));
+  border: 1px solid rgba(255,255,255,.06);
+  border-radius: var(--radius);
+  padding: clamp(22px, 4vw, 36px);            /* --- airy tweaks (mer padding) --- */
+  box-shadow: var(--shadow);
+  margin-bottom: 40px;
+}
+
+.section + .section { margin-top: 28px; }
+
+.section-header {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.section-index-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: white; box-shadow: 0 0 10px rgba(255,255,255,.6);
+  animation: blink 3s ease-in-out infinite alternate;
+}
+@keyframes blink {
+  from { opacity: .7; } to { opacity: 1; }
+}
+.section-header h2 {
+  font-size: clamp(1.2rem, 2.4vw, 1.6rem);
+  margin: 0; letter-spacing: .2px;
+}
+.emoji { filter: grayscale(1) brightness(1.2); }
+
+/* Hero */
+.hero {
+  display: grid; gap: 16px;
+  grid-template-columns: 1fr;
+  align-items: center;
+}
+.hero h1 { font-size: clamp(1.8rem, 3.4vw, 3rem); margin: 0; line-height: 1.1; }
+.lead { color: var(--muted); max-width: 70ch; }
+.accent { text-shadow: 0 0 24px rgba(255,255,255,.35); }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 10px 16px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: white; color: #111; font-weight: 600;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease);
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(255,255,255,.18); }
+.btn-ghost { background: transparent; color: var(--text); }
+
+.hero-img {
+  width: clamp(160px, 28vw, 280px);
+  border-radius: 18px; border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 20px 60px rgba(0,0,0,.5);
+}
+.float-loop { animation: float 6s ease-in-out infinite; }
+@keyframes float {
+  0%,100% { transform: translateY(0) }
+  50%     { transform: translateY(-8px) }
+}
+
+@media (min-width: 900px) {
+  .hero {
+    grid-template-columns: 1.3fr .7fr;
+  }
+}
+
+/* About */
+.about-grid {
+  display: grid; gap: 18px; grid-template-columns: 1fr;
+}
+.about-figure { margin: 0; }
+.about-figure img { border-radius: 12px; border: 1px solid rgba(255,255,255,.12); }
+.about-figure figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+@media (min-width: 800px) {
+  .about-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+.nice-list { padding-left: 1rem; line-height: 1.9; }
+.muted { color: var(--muted); }
+
+/* CV timeline inside section */
+.cv-timeline { position: relative; }
+.cv-item {
+  display: grid; grid-template-columns: 90px 40px 1fr; gap: 14px;
+  align-items: start; padding: 10px 0;
+}
+.cv-year { color: var(--accent-soft); font-weight: 700; letter-spacing: .3px; }
+.cv-node { position: relative; height: 100%; }
+.cv-icon {
+  width: 24px; height: 24px; border-radius: 50%; background: white; color: #111;
+  display: grid; place-items: center; font-size: 14px; box-shadow: 0 0 0 5px var(--ring);
+}
+.cv-line {
+  position: absolute; top: 26px; left: 11px; bottom: -6px; width: 2px;
+  background: linear-gradient(to bottom, rgba(255,255,255,.35), rgba(255,255,255,0));
+}
+.cv-content h4 { margin: 0 0 6px; }
+.cv-content p  { margin: 0; color: var(--muted); }
+
+/* Why section */
+.table-wrap { overflow: auto; border-radius: 10px; border: 1px solid rgba(255,255,255,.08); }
+.nice-table { width: 100%; border-collapse: collapse; }
+.nice-table th, .nice-table td {
+  padding: 12px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.nice-table thead th { background: rgba(255,255,255,.04); }
+.why-cta { margin-top: 14px; }
+
+/* Footer */
+.footer { text-align: center; color: var(--muted); margin: 28px 0 8px; }
+
+/* ============ Scroll reveal ============ */
+.reveal { opacity: 0; transform: translateY(14px) scale(.98); filter: blur(6px); }
+.is-visible, .reveal.is-visible {
+  opacity: 1; transform: translateY(0) scale(1); filter: none;
+  transition: opacity .7s var(--ease), transform .7s var(--ease), filter .7s var(--ease);
+}
+
+/* ============ Utility ============ */
+.btn:active { transform: translateY(0); }
+
+/* ========= Standalone HERO ========= */
+.hero-standalone {
+  width: min(1100px, 92vw);
+  margin: 24px auto 0;
+  text-align: center;
+  padding: clamp(48px, 12vw, 120px) 0 clamp(24px, 6vw, 48px);
+  background: radial-gradient(900px 420px at 50% -20%, rgba(255,255,255,.05), transparent);
+  border-radius: var(--radius);
+}
+.hero-standalone .hello-wrap {
+  display: inline-flex; align-items: baseline; gap: .4ch;
+  font-size: clamp(2rem, 7vw, 4.2rem);
+  line-height: 1.05; letter-spacing: .3px;
+}
+.hello-rotator { display: inline-block; will-change: transform, opacity; animation: helloSwap .9s var(--ease); }
+@keyframes helloSwap {
+  0% { opacity: 0; transform: translateY(12px) rotateX(35deg) scale(.98); }
+  60% { opacity: 1; }
+  100% { opacity: 1; transform: none; }
+}
+.hero-sub { color: var(--muted); max-width: 70ch; margin: 12px auto 0; }
+
+/* ========= Contact chips ========= */
+.contact { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.2);
+  background: rgba(255,255,255,.04);
+  transition: transform .18s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+}
+.chip:hover { transform: translateY(-1px); background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.3); }
+.chip .icon { width: 18px; height: 18px; display: block; }
+
+/* ========== Skills ========== */
+.skills {
+  display: grid;
+  gap: clamp(14px, 3vw, 24px);         /* --- airy tweaks --- */
+}
+
+/* Rubriker för grupper */
+.skills-title {
+  margin: 0 0 8px;                     /* --- airy tweaks --- */
+  font-size: clamp(1rem, 2vw, 1.1rem);
+  letter-spacing: .2px;
+  color: var(--accent-soft);
+  opacity: .95;
+}
+
+/* Responsiv grid för chips */
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;                           /* --- airy tweaks --- */
+}
+
+/* Själva chipet – oval/glassig, med shimmer & sväv-loop */
+.skill-chip {
+  --r: 999px;
+  position: relative;
+  border-radius: var(--r);
+  padding: 10px 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.035));
+  border: 1px solid rgba(255,255,255,.16);
+  backdrop-filter: blur(8px);
+  margin: 5px 5px 5px 0px;
+  display: inline-flex; align-items: center; gap: 10px;
+  overflow: hidden;
+
+  /* mjuk sväv-loop, fasskift på varje chip */
+  animation: chipFloat 5.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.18s);
+  will-change: transform, box-shadow;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+
+.skill-chip:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 10px 22px rgba(0,0,0,.35), 0 0 24px rgba(255,255,255,.06);
+  border-color: rgba(255,255,255,.28);
+}
+
+/* Liten vit dot i chipets vänsterkant för “pill-karaktär” */
+.chip-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 14px rgba(255,255,255,.5);
+  flex-shrink: 0;
+}
+
+/* Shimmer-highlight som glider långsamt över chipet */
+.skill-chip::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(120deg, transparent 0%, rgba(255,255,255,.07) 50%, transparent 100%);
+  transform: translateX(-200%);
+  animation: chipShimmer 7.5s linear infinite;
+  pointer-events: none;
+}
+
+/* Chip-text */
+.chip-label {
+  font-size: .95rem;
+  letter-spacing: .2px;
+}
+
+/* Animationer */
+@keyframes chipFloat {
+  0%, 100% { transform: translateY(0) }
+  50%      { transform: translateY(-6px) }
+}
+@keyframes chipShimmer {
+  0%   { transform: translateX(-200%) }
+  100% { transform: translateX(200%) }
+}
+
+/* Prefer-reduced-motion: stäng av loopar för tillgänglighet */
+@media (prefers-reduced-motion: reduce) {
+  .skill-chip { animation: none; }
+  .skill-chip::after { animation: none; }
+}
+
+/* --- airy tweaks: mer luft på tablet/mobil --- */
+@media (max-width: 900px){
+  .skills-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); /* bryt tidigare */
+    gap: 14px;
+  }
+  .skill-chip { padding: 12px 16px; }
+  .chip-label { font-size: 1rem; }
+}
+
+@media (max-width: 600px){
+  .skills { gap: 24px; }
+  .skills-grid {
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); /* färre per rad i mobil */
+    gap: 16px;
+  }
+  .skill-chip { padding: 14px 18px; }
+  .chip-label { font-size: 1.02rem; }
+}
+
+/* Fallback om du har chips utan .skills-grid-container */
+.section .chip { margin: 6px; }                 /* --- airy tweaks (snabb luft) --- */
+@media (max-width: 600px){ .section .chip { margin: 8px; } }

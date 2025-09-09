@@ -1,0 +1,10 @@
+# Node/React/Vite
+node_modules/
+dist/
+.vite/
+.eslintcache
+.DS_Store
+
+# Env/nycklar
+.env
+.env.*
